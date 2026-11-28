@@ -56,7 +56,7 @@ def train_model(
             "degrees": 10.0,
             "fliplr": 0.5,
             "mosaic": 1.0,
-            "mixup": 0.15,
+            "mixup": 0.0,
         }
         if augment
         else {

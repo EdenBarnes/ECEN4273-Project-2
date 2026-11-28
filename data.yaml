@@ -1,7 +1,7 @@
-path: ./dataset              # Root directory
-train: images/train
-val: images/val
-test: images/test
+path: dataset
+train: train/images
+val: valid/images
+test: test/images
 
 names:
   0: dalek
