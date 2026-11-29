@@ -1,4 +1,97 @@
 # ECEN4273 Project 2
+
+Custom object detection with YOLO11. The program detects **Daleks, lightsabers, cats, dogs and people** in video, either from an .mp4 file (writing an annotated .mp4) or from a live camera stream in real time.
+
+## Dependencies
+- Python 3.12 or newer (developed on 3.14, 64-bit)
+- [Ultralytics](https://docs.ultralytics.com) 8.3+ (installs PyTorch, torchvision, OpenCV, NumPy and PyYAML)
+- pytest (for the tests only)
+
+All packages are listed in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime + tests).
+
+## Installation
+```bash
+git clone https://github.com/EdenBarnes/ECEN4273-Project-2.git
+cd ECEN4273-Project-2
+python -m venv .venv
+.venv\Scripts\activate            # Windows (macOS/Linux: source .venv/bin/activate)
+```
+
+**With an NVIDIA GPU (recommended for training):** install CUDA PyTorch first. Without this step, pip installs the CPU-only version.
+```bash
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+```
+
+Then install the project requirements:
+```bash
+pip install -r requirements-dev.txt
+```
+
+Check the GPU is visible (optional): `python -c "import torch; print(torch.cuda.is_available())"`
+
+The trained model (`weights/coco_frozen.pt`) is included in the repository, so detection works right after installation. No training is needed.
+
+## Usage
+
+### Detect objects in a video file
+```bash
+python detect_video.py --source input.mp4 --output output.mp4
+```
+Writes `output.mp4` with a labeled bounding box around each detected object and an FPS counter.
+
+### Real-time detection from a webcam
+```bash
+python detect_video.py --live
+```
+Opens a window with the annotated camera feed. Press `q` to quit. Use `--camera 1` to choose a different camera.
+
+Options for both modes: `--weights <file.pt>` (default `weights/coco_frozen.pt`), `--conf <0-1>` minimum confidence (default 0.25).
+
+### Rebuild the dataset
+```bash
+python build_dataset.py
+```
+Builds `dataset_v2/` and `data_v2.yaml` from our Roboflow export (`dataset/`, unzipped from `ecen-4237-project-two-group03.v2i.yolov8.zip`) plus person/cat/dog images downloaded from COCO 2017. Single-video sources are kept in the training split only, to avoid leakage. Downloads are resumable; run `python build_dataset.py --help` for options.
+
+### Train a model
+```bash
+python train.py --data data_v2.yaml --freeze 10 --epochs 50 --batch 32 --device 0 --name coco_frozen --export-weights weights/coco_frozen.pt
+```
+`--freeze 0` gives full fine-tuning; `--freeze 10` freezes the backbone (the final model). `--augment` enables the stronger augmentation used in the improvement experiments. Run `python train.py --help` for all options.
+
+### Evaluate a model
+```bash
+python evaluate.py --weights weights/coco_frozen.pt --data data_v2.yaml --split test
+```
+Prints overall mAP@0.5 and per-class precision, recall, F1 and AP@0.5.
+
+## Testing
+```bash
+python -m pytest                        # all tests
+python -m pytest -m "not integration"   # unit tests only
+python -m pytest -m integration         # integration tests only
+```
+Tests that need the trained weights or the rebuilt dataset are skipped automatically if those are missing. The Jenkins pipeline (`Jenkinsfile`) installs dependencies, runs the unit tests, runs the integration tests and generates the documentation. See [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) for the full test plan.
+
+## Documentation
+```bash
+python generate_docs.py
+```
+Generates pydoc HTML pages for every module in `docs/api/` (open `docs/api/index.html`).
+
+## Project structure
+| Path | Purpose |
+|---|---|
+| `detect_video.py` | Video detection program (file mode and real-time mode) |
+| `train.py` | Model training |
+| `evaluate.py` | Test-set evaluation and metrics |
+| `build_dataset.py` | Builds the leakage-free dataset |
+| `generate_docs.py` | Generates the pydoc documentation |
+| `weights/` | Trained models (`coco_frozen.pt` is the final model) |
+| `tests/` | Unit and integration tests |
+| `docs/` | Test plan and generated API documentation |
+| `Jenkinsfile` | CI pipeline |
+
 ## Training Experiments (Nov 28, 2026)
 
 ### Setup
@@ -133,7 +226,29 @@ Confirmation: the original pretrained `yolo11s.pt` (trained on COCO) detected th
 - Person detection on real video went from completely failing to working well, which confirms the dataset fix.
 - Remaining errors are on unusual inputs: a dog wearing human clothing (jersey) is read as a person, fluffy textures are mistaken for fur, and an upright kitten on a green screen is read as a dog. These poses and contexts are rare in the training data.
 
+### Final test set results (`weights/coco_frozen.pt`, rebuilt dataset)
+Evaluated once on the leak-free test set with `python evaluate.py --weights weights/coco_frozen.pt --data data_v2.yaml`.
+
+| Class | Precision | Recall | F1 | AP@0.5 |
+|---|---|---|---|---|
+| Dalek | 0.971 | 1.000 | 0.985 | 1.000 |
+| Lightsaber | 0.756 | 0.364 | 0.491 | 0.334 |
+| Cat | 0.897 | 0.778 | 0.833 | 0.850 |
+| Dog | 0.765 | 0.570 | 0.654 | 0.713 |
+| Person | 0.866 | 0.572 | 0.689 | 0.746 |
+| **Overall mAP@0.5** | | | | **0.729** |
+
+- Meets the 0.70 mAP@0.5 requirement on a test set with no leakage.
+- Lightsaber is the weakest class: predictions are mostly correct (precision 0.756) but most lightsabers are missed (recall 0.364).
+- The test set has only 5 Dalek and 11 lightsaber instances, so those two per-class scores are high-variance.
+
+## Testing, CI and documentation (Nov 28, 2026)
+- Added `requirements.txt` and `requirements-dev.txt`.
+- Refactored the scripts so their logic is testable: Ultralytics is imported only when a model is loaded, and small helper functions were split out (`augmentation_settings`, `f1_score`, `per_class_metrics`, `smooth_fps`, `draw_fps`). Behavior is unchanged, except that the FPS counter now has a black outline so it is readable on any background.
+- Added 44 pytest tests in `tests/` (37 unit, 7 integration), described in `docs/TEST_PLAN.md`. Unit tests use a fake model and generated video, so they need no GPU, dataset or weights.
+- Filled in the `Jenkinsfile`: setup (CPU PyTorch + requirements), unit tests, integration tests, and documentation stages, with JUnit test reports.
+- Added `generate_docs.py`, which writes pydoc HTML for every module to `docs/api/`.
+
 ### Next steps
-- Re-test the real-world video clips with the new model
-- Collect and annotate more lightsaber images (posters photographed from varied angles/lighting, CC-licensed cosplay photos), keeping each source within a single split
-- Evaluate the final chosen model on the test set with `evaluate.py`
+- Collect and annotate more lightsaber images (posters photographed from varied angles/lighting, CC-licensed cosplay photos), keeping each source within a single split, then rebuild the dataset and retrain
+- Write up the approach comparison and improvement sections for the final report from the results above

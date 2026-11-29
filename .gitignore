@@ -7,3 +7,5 @@ __pycache__/
 dataset_v2/
 coco_cache/
 *.mp4
+reports/
+.pytest_cache/

@@ -1,9 +1,41 @@
+"""Train YOLO object detection models for the ECEN 4273 Project 2 classes."""
 
 import argparse
 import os
 import shutil
 from pathlib import Path
-from ultralytics import YOLO
+
+
+def augmentation_settings(augment: bool) -> dict:
+    """Return the Ultralytics augmentation settings for a training run.
+
+    Args:
+        augment: True for the stronger augmentation used in the improvement
+            experiments (HSV jitter, rotation, mosaic); False for the baseline,
+            which only uses horizontal flips.
+
+    Returns:
+        Keyword arguments to pass to ``YOLO.train``.
+    """
+    if augment:
+        return {
+            "hsv_h": 0.015,
+            "hsv_s": 0.7,
+            "hsv_v": 0.4,
+            "degrees": 10.0,
+            "fliplr": 0.5,
+            "mosaic": 1.0,
+            "mixup": 0.0,
+        }
+    return {
+        "hsv_h": 0.0,
+        "hsv_s": 0.0,
+        "hsv_v": 0.0,
+        "degrees": 0.0,
+        "fliplr": 0.5,
+        "mosaic": 0.0,
+        "mixup": 0.0,
+    }
 
 
 def train_model(
@@ -45,30 +77,11 @@ def train_model(
     if not os.path.exists(data_yaml):
         raise FileNotFoundError(f"Dataset config not found: {data_yaml}")
 
+    from ultralytics import YOLO  # imported here so the CLI and tests load fast
+
     model = YOLO(weights)
 
-    # Configure augmentation parameters
-    aug_kwargs = (
-        {
-            "hsv_h": 0.015,
-            "hsv_s": 0.7,
-            "hsv_v": 0.4,
-            "degrees": 10.0,
-            "fliplr": 0.5,
-            "mosaic": 1.0,
-            "mixup": 0.0,
-        }
-        if augment
-        else {
-            "hsv_h": 0.0,
-            "hsv_s": 0.0,
-            "hsv_v": 0.0,
-            "degrees": 0.0,
-            "fliplr": 0.5,
-            "mosaic": 0.0,
-            "mixup": 0.0,
-        }
-    )
+    aug_kwargs = augmentation_settings(augment)
 
     results = model.train(
         data=data_yaml,
@@ -96,7 +109,7 @@ def train_model(
     return best_weights
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments for training."""
     parser = argparse.ArgumentParser(
         description="Train custom YOLO object detection models."
@@ -145,7 +158,7 @@ def parse_args() -> argparse.Namespace:
         "--export-weights", type=str, default=None,
         help="Copy final best.pt to this path (e.g., weights/best.pt).",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
@@ -162,4 +175,4 @@ if __name__ == "__main__":
         name=args.name,
         device=args.device,
         export_weights=args.export_weights,
-    )
+    )

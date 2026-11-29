@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module train</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title">train</strong></td>
+<td class="extra"><a href=".">index</a><br>train.py</td></tr></table>
+    <p><span class="code">Train&nbsp;YOLO&nbsp;object&nbsp;detection&nbsp;models&nbsp;for&nbsp;the&nbsp;ECEN&nbsp;4273&nbsp;Project&nbsp;2&nbsp;classes.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="argparse.html">argparse</a><br>
+</td><td class="multicolumn"><a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="shutil.html">shutil</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-augmentation_settings"><strong>augmentation_settings</strong></a>(augment: bool) -&gt; dict</dt><dd><span class="code">Return&nbsp;the&nbsp;Ultralytics&nbsp;augmentation&nbsp;settings&nbsp;for&nbsp;a&nbsp;training&nbsp;run.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;augment:&nbsp;True&nbsp;for&nbsp;the&nbsp;stronger&nbsp;augmentation&nbsp;used&nbsp;in&nbsp;the&nbsp;improvement<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;experiments&nbsp;(HSV&nbsp;jitter,&nbsp;rotation,&nbsp;mosaic);&nbsp;False&nbsp;for&nbsp;the&nbsp;baseline,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;which&nbsp;only&nbsp;uses&nbsp;horizontal&nbsp;flips.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Keyword&nbsp;arguments&nbsp;to&nbsp;pass&nbsp;to&nbsp;``YOLO.train``.</span></dd></dl>
+ <dl><dt><a name="-parse_args"><strong>parse_args</strong></a>(argv: list[str] | None = None) -&gt; argparse.Namespace</dt><dd><span class="code">Parse&nbsp;command-line&nbsp;arguments&nbsp;for&nbsp;training.</span></dd></dl>
+ <dl><dt><a name="-train_model"><strong>train_model</strong></a>(
+    weights: str,
+    data_yaml: str,
+    epochs: int = 50,
+    imgsz: int = 640,
+    batch: int = 16,
+    freeze: int = 0,
+    lr0: float = 0.01,
+    augment: bool = False,
+    project: str = 'runs/train',
+    name: str = 'exp',
+    device: str = '',
+    export_weights: str | None = None
+) -&gt; pathlib._local.Path</dt><dd><span class="code">Train&nbsp;a&nbsp;YOLO&nbsp;model&nbsp;with&nbsp;configurable&nbsp;transfer&nbsp;learning&nbsp;and&nbsp;augmentation.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;weights:&nbsp;Pretrained&nbsp;weights&nbsp;file&nbsp;or&nbsp;model&nbsp;config&nbsp;(e.g.,&nbsp;'yolo11s.pt').<br>
+&nbsp;&nbsp;&nbsp;&nbsp;data_yaml:&nbsp;Path&nbsp;to&nbsp;the&nbsp;dataset&nbsp;YAML&nbsp;file&nbsp;defining&nbsp;splits&nbsp;and&nbsp;classes.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;epochs:&nbsp;Number&nbsp;of&nbsp;training&nbsp;epochs.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;imgsz:&nbsp;Input&nbsp;image&nbsp;resolution&nbsp;(pixels).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;batch:&nbsp;Batch&nbsp;size&nbsp;(-1&nbsp;for&nbsp;auto-batch).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;freeze:&nbsp;Number&nbsp;of&nbsp;initial&nbsp;layers&nbsp;to&nbsp;freeze&nbsp;(0&nbsp;=&nbsp;full&nbsp;fine-tuning,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10&nbsp;=&nbsp;freeze&nbsp;backbone&nbsp;for&nbsp;transfer&nbsp;learning).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;lr0:&nbsp;Initial&nbsp;learning&nbsp;rate.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;augment:&nbsp;Whether&nbsp;to&nbsp;enable&nbsp;stronger&nbsp;data&nbsp;augmentation&nbsp;(HSV&nbsp;jitter,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rotation,&nbsp;mosaic,&nbsp;mixup).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;project:&nbsp;Parent&nbsp;directory&nbsp;for&nbsp;saving&nbsp;training&nbsp;runs.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;name:&nbsp;Subdirectory&nbsp;name&nbsp;for&nbsp;this&nbsp;specific&nbsp;experiment.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;device:&nbsp;Compute&nbsp;device&nbsp;('0'&nbsp;for&nbsp;GPU&nbsp;0,&nbsp;'cpu',&nbsp;or&nbsp;''&nbsp;for&nbsp;auto-select).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;export_weights:&nbsp;Optional&nbsp;destination&nbsp;path&nbsp;to&nbsp;copy&nbsp;the&nbsp;best&nbsp;weights<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(e.g.,&nbsp;'weights/best.pt').<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Path&nbsp;to&nbsp;the&nbsp;best&nbsp;trained&nbsp;weights&nbsp;file&nbsp;(`best.pt`).</span></dd></dl>
+</td></tr></table>
+</body></html>
