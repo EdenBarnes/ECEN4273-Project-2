@@ -1,0 +1,11 @@
+path: dataset_v2
+train: train/images
+val: valid/images
+test: test/images
+
+names:
+  0: dalek
+  1: lightsaber
+  2: cat
+  3: dog
+  4: person

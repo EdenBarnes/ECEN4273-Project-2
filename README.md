@@ -38,15 +38,102 @@ Validation set mAP@0.5:
 | `full_ft_aug` | `--augment` (HSV jitter, rotation, mosaic, mixup), 50 epochs | 0.806 | 0.454 |
 | `full_ft_aug150` | `--augment` with mixup removed, 150 epochs | 0.775 | 0.451 |
 | `full_ft150` | No augmentation, 150 epochs | 0.852 at best epoch (100); 0.812 at epoch 150 | — |
+| `s_960` | Input size 960 px (vs. 640), 100 epochs, batch 16 | 0.780 | 0.519 |
 
 Findings:
 - Training logs showed the baseline was **not overfitting** (validation loss was still falling at epoch 50), so augmentation was not addressing the real problem.
 - Augmentation made lightsaber detection significantly worse. Likely causes: HSV jitter alters the blade's color/glow (its main visual cue), and mosaic shrinks images so thin blades become only a few pixels wide. Removing mixup and training 3x longer did not recover the loss.
 - Training the baseline for 150 epochs plateaued around 0.82-0.85 after ~epoch 90, about the same as 50 epochs. Training length is not the bottleneck.
 - Conclusion so far: the main limitation is the small amount of lightsaber data. Validation has only 19 lightsaber and 15 Dalek instances, so differences of ~0.03 are within noise.
+- Increasing input size to 960 px did not help (0.780; best epoch 0.792) and doubled inference time (7.1 ms vs 3.6 ms per image). Lightsaber recall stayed low (0.42).
 - `train.py` augmentation settings now use `mixup: 0.0`.
 
+### Test set results on the original dataset (`weights/full_ft.pt`)
+> **Superseded:** these numbers are inflated by data leakage. See "Video testing and dataset problems" below.
+
+Full fine-tuning, YOLO11s, 50 epochs, 640 px. Evaluated once on the held-out test set (135 images, 702 objects) with `python evaluate.py --weights weights/full_ft.pt`.
+
+| Class | Precision | Recall | F1 | AP@0.5 |
+|---|---|---|---|---|
+| Dalek | 0.893 | 1.000 | 0.944 | 1.000 |
+| Lightsaber | 0.415 | 0.364 | 0.387 | 0.331 |
+| Cat | 0.759 | 0.710 | 0.734 | 0.779 |
+| Dog | 0.700 | 0.833 | 0.761 | 0.789 |
+| Person | 0.984 | 0.992 | 0.988 | 0.990 |
+| **Overall mAP@0.5** | | | | **0.778** |
+
+- Meets the 0.70 mAP@0.5 requirement on our test set.
+- Lightsaber remains the weakest class (AP 0.331), consistent with validation results.
+- The test set contains only 5 Dalek and 11 lightsaber instances, so per-class results for those classes are high-variance.
+- Note: some Dalek, lightsaber and cat annotations are polygons rather than boxes; Ultralytics converts them to bounding boxes automatically.
+
+## Video testing and dataset problems (Nov 28, 2026)
+
+### Video detection program
+`detect_video.py` now has a command-line interface and an on-screen FPS counter:
+- File mode (required): `python detect_video.py --source input.mp4 --output output.mp4`
+- Real-time mode (A option): `python detect_video.py --live` (webcam, press `q` to quit; `--camera N` to pick a camera)
+- `--weights` selects the model (default `weights/coco_frozen.pt`), `--conf` sets the confidence threshold (default 0.25)
+
+Real-time webcam mode was tested successfully. File mode runs at roughly 50-70 FPS on the RTX 4090 Laptop GPU.
+
+### Real-world video results with `full_ft.pt`
+| Clip | Content | Result |
+|---|---|---|
+| `cat_test.mp4` | Kitten standing upright, green-screen background | Labeled **dog** (0.69-0.75 confidence) on every frame |
+| `people_test1.mp4` | Crowd at night, handheld | **No detections** |
+| `people_test2.mp4` | Two people on a street at night, clearly visible | **No detections** |
+| `dog_test.mp4` | Black dog in a red coat, indoors | **No detections** |
+
+The model scored 0.99 AP on person in the test set but failed to detect any real people, so the dataset was investigated.
+
+### Problems found in the original dataset
+Labels were traced back to their source images:
+
+| Class | Source of labels |
+|---|---|
+| Person | **All 6,302 boxes** come from a single overhead warehouse video (small figures seen from above) |
+| Dog | 348 of 379 boxes come from **one YouTube video** |
+| Cat, Dalek, lightsaber | Separate images from many sources |
+
+1. **Single-source bias:** the model learned "person = small figure on a warehouse floor" and "dog = the dog in one video", not people and dogs in general.
+2. **Data leakage:** frames of both videos were split across train, validation and test, so the test set contained near-duplicates of training frames. This violates the assignment's rule against splitting a video sequence across sets and explains the inflated person (0.99) and overall (0.778) test scores.
+3. Images had been stretched to 512x512 by Roboflow preprocessing, and some annotations were polygons rather than boxes (converted to boxes by Ultralytics).
+
+Confirmation: the original pretrained `yolo11s.pt` (trained on COCO) detected the people in `people_test2.mp4`, while our fine-tuned model did not.
+
+### Rebuilt dataset (`build_dataset.py` -> `dataset_v2/`, `data_v2.yaml`)
+- All frames of the warehouse video and the YouTube dog video moved to **train only**, sub-sampled to every 4th frame (200 and 89 frames) because consecutive frames are near-duplicates.
+- Dalek, lightsaber, cat and dog photos keep their original splits.
+- Added real-world person, cat and dog images from **COCO 2017 val** (all cat/dog images plus up to 800 person-only images, crowd annotations excluded), converted to our class numbers and split 70/15/15. COCO val2017 is not part of the data YOLO11 was pretrained on.
+- Usage: `python build_dataset.py` (downloads are resumable), then train with `--data data_v2.yaml`.
+
+### Results on the rebuilt dataset (validation set)
+| Run | Settings | mAP@0.5 | Dalek | Lightsaber | Cat | Dog | Person |
+|---|---|---|---|---|---|---|---|
+| `coco_mix` | Full fine-tuning, 50 epochs | 0.695 | 0.861 | 0.644 | 0.824 | 0.524 | 0.621 |
+| `coco_frozen` | Frozen backbone (`--freeze 10`), 50 epochs | **0.763** | 0.880 | 0.584 | 0.925 | 0.661 | 0.767 |
+
+- The lower score reflects a harder, leak-free validation set (real-world COCO images instead of frames from training videos).
+- Training was still improving at epoch 50 (mAP 0.17 at epoch 5, 0.63 at 40, 0.68 at 50; validation loss still falling).
+- Full fine-tuning overwrote the pretrained COCO features early in training (mAP 0.17 at epoch 5), so the model spent most of the run relearning person/cat/dog.
+- Person and dog have low recall (0.50 and 0.36).
+- Freezing the backbone (`--freeze 10`) keeps the pretrained COCO features and only trains the later layers. It improved overall mAP@0.5 from 0.695 to 0.763, with the biggest gains on person (0.621 -> 0.767), cat (0.824 -> 0.925) and dog (0.524 -> 0.661).
+- The frozen model scored 0.624 after just one epoch (vs 0.17 at epoch 5 for full fine-tuning), confirming that it keeps the pretrained knowledge. It peaked at 0.794 around epoch 21 and plateaued at ~0.73-0.77 after epoch 30 (validation loss flat), so longer training is unlikely to help.
+- On the leak-free dataset, approach B (frozen backbone) clearly beats approach A, the opposite of the result on the original leaky dataset, where the two were tied.
+- Lightsaber is still the weakest class (0.584).
+
+### Real-world video results with `coco_frozen.pt`
+| Clip | Original model (`full_ft.pt`) | Rebuilt dataset, frozen backbone (`coco_frozen.pt`) |
+|---|---|---|
+| `people_test2.mp4` | No detections | Both people detected on every sampled frame (0.78-0.89 confidence), plus partially visible bystanders at the frame edges |
+| `dog_test.mp4` | No detections | Inconsistent: the dog (wearing a red jersey) was labeled **person** (0.91) in one frame and missed in a blurry frame; a vase of dried pampas grass was labeled **cat** (0.81) |
+| `cat_test.mp4` | Labeled dog (0.69-0.75) | Still labeled **dog**, now with higher confidence (0.88-0.91) |
+
+- Person detection on real video went from completely failing to working well, which confirms the dataset fix.
+- Remaining errors are on unusual inputs: a dog wearing human clothing (jersey) is read as a person, fluffy textures are mistaken for fur, and an upright kitten on a green screen is read as a dog. These poses and contexts are rare in the training data.
+
 ### Next steps
-- Try a larger input size (`--imgsz 960`) and a larger model (`yolo11m.pt`) to help with thin lightsaber blades
+- Re-test the real-world video clips with the new model
 - Collect and annotate more lightsaber images (posters photographed from varied angles/lighting, CC-licensed cosplay photos), keeping each source within a single split
 - Evaluate the final chosen model on the test set with `evaluate.py`
