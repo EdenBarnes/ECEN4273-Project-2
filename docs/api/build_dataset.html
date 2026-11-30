@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module build_dataset</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title">build_dataset</strong></td>
+<td class="extra"><a href=".">index</a><br>build_dataset.py</td></tr></table>
+    <p><span class="code">Rebuild&nbsp;the&nbsp;training&nbsp;dataset&nbsp;with&nbsp;leakage-free&nbsp;splits&nbsp;and&nbsp;real-world<br>
+person/cat/dog&nbsp;images&nbsp;from&nbsp;COCO.<br>
+&nbsp;<br>
+Why&nbsp;this&nbsp;exists<br>
+---------------<br>
+The&nbsp;original&nbsp;Roboflow&nbsp;export&nbsp;had&nbsp;two&nbsp;problems:<br>
+&nbsp;<br>
+1.&nbsp;Every&nbsp;``person``&nbsp;label&nbsp;came&nbsp;from&nbsp;one&nbsp;overhead&nbsp;warehouse&nbsp;video,&nbsp;and&nbsp;most<br>
+&nbsp;&nbsp;&nbsp;``dog``&nbsp;labels&nbsp;came&nbsp;from&nbsp;one&nbsp;YouTube&nbsp;video.&nbsp;The&nbsp;model&nbsp;learned&nbsp;those&nbsp;two<br>
+&nbsp;&nbsp;&nbsp;scenes&nbsp;instead&nbsp;of&nbsp;people&nbsp;and&nbsp;dogs&nbsp;in&nbsp;general.<br>
+2.&nbsp;Frames&nbsp;from&nbsp;those&nbsp;videos&nbsp;were&nbsp;split&nbsp;across&nbsp;train/valid/test,&nbsp;so&nbsp;the&nbsp;test<br>
+&nbsp;&nbsp;&nbsp;set&nbsp;contained&nbsp;near-duplicates&nbsp;of&nbsp;training&nbsp;frames&nbsp;(data&nbsp;leakage),&nbsp;which&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;assignment&nbsp;forbids&nbsp;and&nbsp;which&nbsp;inflated&nbsp;the&nbsp;test&nbsp;scores.<br>
+&nbsp;<br>
+What&nbsp;this&nbsp;script&nbsp;does<br>
+---------------------<br>
+*&nbsp;Copies&nbsp;the&nbsp;original&nbsp;Roboflow&nbsp;dataset&nbsp;into&nbsp;``dataset_v2/``:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;all&nbsp;frames&nbsp;of&nbsp;the&nbsp;warehouse&nbsp;video&nbsp;and&nbsp;the&nbsp;YouTube&nbsp;dog&nbsp;video&nbsp;go&nbsp;to<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**train&nbsp;only**&nbsp;(sub-sampled,&nbsp;since&nbsp;consecutive&nbsp;frames&nbsp;are&nbsp;near-duplicates)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;all&nbsp;other&nbsp;images&nbsp;(Dalek,&nbsp;lightsaber,&nbsp;cat&nbsp;and&nbsp;dog&nbsp;photos)&nbsp;keep&nbsp;their<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;original&nbsp;split<br>
+*&nbsp;Downloads&nbsp;COCO&nbsp;2017&nbsp;validation&nbsp;annotations&nbsp;and&nbsp;the&nbsp;COCO&nbsp;images&nbsp;that&nbsp;contain<br>
+&nbsp;&nbsp;a&nbsp;person,&nbsp;cat&nbsp;or&nbsp;dog,&nbsp;converts&nbsp;their&nbsp;boxes&nbsp;to&nbsp;YOLO&nbsp;format&nbsp;with&nbsp;this<br>
+&nbsp;&nbsp;project's&nbsp;class&nbsp;numbers,&nbsp;and&nbsp;splits&nbsp;them&nbsp;randomly&nbsp;into&nbsp;train/valid/test.<br>
+*&nbsp;Writes&nbsp;``data_v2.yaml``&nbsp;for&nbsp;training.<br>
+&nbsp;<br>
+Usage::<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;python&nbsp;build_dataset.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;python&nbsp;train.py&nbsp;--data&nbsp;data_v2.yaml&nbsp;--name&nbsp;coco_mix&nbsp;--epochs&nbsp;50&nbsp;--batch&nbsp;32&nbsp;--device&nbsp;0<br>
+&nbsp;<br>
+Only&nbsp;the&nbsp;Python&nbsp;standard&nbsp;library&nbsp;is&nbsp;required.&nbsp;Downloads&nbsp;are&nbsp;resumable,&nbsp;so<br>
+the&nbsp;script&nbsp;can&nbsp;be&nbsp;re-run&nbsp;safely&nbsp;if&nbsp;the&nbsp;connection&nbsp;drops.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="argparse.html">argparse</a><br>
+<a href="json.html">json</a><br>
+</td><td class="multicolumn"><a href="random.html">random</a><br>
+<a href="shutil.html">shutil</a><br>
+</td><td class="multicolumn"><a href="time.html">time</a><br>
+<a href="urllib.html">urllib</a><br>
+</td><td class="multicolumn"><a href="zipfile.html">zipfile</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-add_coco_part"><strong>add_coco_part</strong></a>(
+    out: pathlib._local.Path,
+    cache: pathlib._local.Path,
+    max_person_images: int,
+    val_frac: float,
+    test_frac: float,
+    workers: int
+) -&gt; collections.Counter</dt><dd><span class="code">Download&nbsp;selected&nbsp;COCO&nbsp;images&nbsp;and&nbsp;add&nbsp;them&nbsp;to&nbsp;the&nbsp;new&nbsp;dataset.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Counts&nbsp;of&nbsp;added&nbsp;images&nbsp;per&nbsp;(split,&nbsp;"COCO")&nbsp;pair.</span></dd></dl>
+ <dl><dt><a name="-class_counts"><strong>class_counts</strong></a>(out: pathlib._local.Path) -&gt; dict</dt><dd><span class="code">Count&nbsp;boxes&nbsp;per&nbsp;class&nbsp;in&nbsp;each&nbsp;split&nbsp;of&nbsp;the&nbsp;new&nbsp;dataset.</span></dd></dl>
+ <dl><dt><a name="-coco_yolo_labels"><strong>coco_yolo_labels</strong></a>(annotations: dict, max_person_images: int) -&gt; dict</dt><dd><span class="code">Select&nbsp;COCO&nbsp;images&nbsp;with&nbsp;a&nbsp;person,&nbsp;cat&nbsp;or&nbsp;dog&nbsp;and&nbsp;build&nbsp;YOLO&nbsp;labels.<br>
+&nbsp;<br>
+Images&nbsp;containing&nbsp;a&nbsp;crowd&nbsp;annotation&nbsp;of&nbsp;a&nbsp;selected&nbsp;class&nbsp;are&nbsp;skipped,<br>
+because&nbsp;crowd&nbsp;regions&nbsp;are&nbsp;not&nbsp;boxed&nbsp;individually.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;annotations:&nbsp;Parsed&nbsp;COCO&nbsp;``instances_val2017.json``.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;max_person_images:&nbsp;Cap&nbsp;on&nbsp;images&nbsp;whose&nbsp;only&nbsp;selected&nbsp;class&nbsp;is&nbsp;person.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Mapping&nbsp;of&nbsp;COCO&nbsp;file&nbsp;name&nbsp;-&gt;&nbsp;list&nbsp;of&nbsp;YOLO&nbsp;label&nbsp;lines.</span></dd></dl>
+ <dl><dt><a name="-copy_pair"><strong>copy_pair</strong></a>(
+    image: pathlib._local.Path,
+    label_dir: pathlib._local.Path,
+    out_split: pathlib._local.Path
+) -&gt; None</dt><dd><span class="code">Copy&nbsp;an&nbsp;image&nbsp;and&nbsp;its&nbsp;YOLO&nbsp;label&nbsp;file&nbsp;into&nbsp;``out_split``.</span></dd></dl>
+ <dl><dt><a name="-download"><strong>download</strong></a>(url: str, dest: pathlib._local.Path, retries: int = 10) -&gt; pathlib._local.Path</dt><dd><span class="code">Download&nbsp;``url``&nbsp;to&nbsp;``dest``,&nbsp;resuming&nbsp;a&nbsp;partial&nbsp;file&nbsp;after&nbsp;errors.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;url:&nbsp;Address&nbsp;to&nbsp;download.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;dest:&nbsp;Destination&nbsp;file&nbsp;path.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;retries:&nbsp;Number&nbsp;of&nbsp;attempts&nbsp;before&nbsp;giving&nbsp;up.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;destination&nbsp;path.</span></dd></dl>
+ <dl><dt><a name="-main"><strong>main</strong></a>() -&gt; None</dt><dd><span class="code">Build&nbsp;the&nbsp;dataset&nbsp;and&nbsp;print&nbsp;a&nbsp;summary.</span></dd></dl>
+ <dl><dt><a name="-parse_args"><strong>parse_args</strong></a>() -&gt; argparse.Namespace</dt><dd><span class="code">Parse&nbsp;command-line&nbsp;arguments.</span></dd></dl>
+ <dl><dt><a name="-rebuild_roboflow_part"><strong>rebuild_roboflow_part</strong></a>(
+    src: pathlib._local.Path,
+    out: pathlib._local.Path,
+    frame_step: int
+) -&gt; collections.Counter</dt><dd><span class="code">Copy&nbsp;the&nbsp;Roboflow&nbsp;dataset,&nbsp;moving&nbsp;single-video&nbsp;frames&nbsp;into&nbsp;train.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;src:&nbsp;Original&nbsp;dataset&nbsp;folder&nbsp;(with&nbsp;train/valid/test&nbsp;subfolders).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;out:&nbsp;New&nbsp;dataset&nbsp;folder.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;frame_step:&nbsp;Keep&nbsp;every&nbsp;Nth&nbsp;frame&nbsp;from&nbsp;each&nbsp;single-video&nbsp;source.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Counts&nbsp;of&nbsp;copied&nbsp;images&nbsp;per&nbsp;(split,&nbsp;source)&nbsp;pair.</span></dd></dl>
+ <dl><dt><a name="-source_of"><strong>source_of</strong></a>(image_name: str) -&gt; str | None</dt><dd><span class="code">Return&nbsp;the&nbsp;video-source&nbsp;prefix&nbsp;of&nbsp;a&nbsp;Roboflow&nbsp;image&nbsp;name,&nbsp;if&nbsp;any.</span></dd></dl>
+ <dl><dt><a name="-write_yaml"><strong>write_yaml</strong></a>(out: pathlib._local.Path, yaml_path: pathlib._local.Path) -&gt; None</dt><dd><span class="code">Write&nbsp;the&nbsp;Ultralytics&nbsp;dataset&nbsp;config&nbsp;for&nbsp;the&nbsp;new&nbsp;dataset.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>CLASS_NAMES</strong> = ['dalek', 'lightsaber', 'cat', 'dog', 'person']<br>
+<strong>COCO_ANNOTATIONS_URL</strong> = 'http://images.cocodataset.org/annotations/annotations_trainval2017.zip'<br>
+<strong>COCO_IMAGE_URL</strong> = 'http://images.cocodataset.org/val2017/{file_name}'<br>
+<strong>COCO_TO_PROJECT</strong> = {1: 4, 17: 2, 18: 3}<br>
+<strong>SPLITS</strong> = ('train', 'valid', 'test')<br>
+<strong>VIDEO_SOURCES</strong> = {'video_mp4': 'warehouse video (person)', 'youtube': 'YouTube video (dog)'}</td></tr></table>
+</body></html>

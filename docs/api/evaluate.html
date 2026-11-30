@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module evaluate</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title">evaluate</strong></td>
+<td class="extra"><a href=".">index</a><br>evaluate.py</td></tr></table>
+    <p><span class="code">Evaluate&nbsp;a&nbsp;trained&nbsp;YOLO&nbsp;model&nbsp;and&nbsp;report&nbsp;the&nbsp;metrics&nbsp;required&nbsp;by&nbsp;the&nbsp;project:<br>
+overall&nbsp;mAP@0.5&nbsp;and&nbsp;per-class&nbsp;precision,&nbsp;recall,&nbsp;F1&nbsp;score&nbsp;and&nbsp;AP@0.5.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="argparse.html">argparse</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-evaluate_model"><strong>evaluate_model</strong></a>(weights_path: str, data_yaml: str, split: str = 'test') -&gt; list[dict]</dt><dd><span class="code">Evaluate&nbsp;a&nbsp;model&nbsp;on&nbsp;one&nbsp;dataset&nbsp;split&nbsp;and&nbsp;print&nbsp;per-class&nbsp;metrics.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;weights_path:&nbsp;Trained&nbsp;weights&nbsp;file&nbsp;(.pt).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;data_yaml:&nbsp;Dataset&nbsp;config&nbsp;file&nbsp;(e.g.&nbsp;``data_v2.yaml``).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;split:&nbsp;Dataset&nbsp;split&nbsp;to&nbsp;evaluate:&nbsp;``train``,&nbsp;``val``&nbsp;or&nbsp;``test``.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;per-class&nbsp;metric&nbsp;rows&nbsp;(see&nbsp;``per_class_metrics``).</span></dd></dl>
+ <dl><dt><a name="-f1_score"><strong>f1_score</strong></a>(precision: float, recall: float) -&gt; float</dt><dd><span class="code">Return&nbsp;the&nbsp;F1&nbsp;score&nbsp;(harmonic&nbsp;mean&nbsp;of&nbsp;precision&nbsp;and&nbsp;recall).<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;precision:&nbsp;Precision&nbsp;in&nbsp;the&nbsp;range&nbsp;[0,&nbsp;1].<br>
+&nbsp;&nbsp;&nbsp;&nbsp;recall:&nbsp;Recall&nbsp;in&nbsp;the&nbsp;range&nbsp;[0,&nbsp;1].<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;F1&nbsp;score,&nbsp;or&nbsp;0.0&nbsp;when&nbsp;both&nbsp;precision&nbsp;and&nbsp;recall&nbsp;are&nbsp;0.</span></dd></dl>
+ <dl><dt><a name="-format_report"><strong>format_report</strong></a>(map50: float, rows: list[dict]) -&gt; str</dt><dd><span class="code">Format&nbsp;the&nbsp;evaluation&nbsp;results&nbsp;as&nbsp;printable&nbsp;text.</span></dd></dl>
+ <dl><dt><a name="-parse_args"><strong>parse_args</strong></a>(argv: list[str] | None = None) -&gt; argparse.Namespace</dt><dd><span class="code">Parse&nbsp;command-line&nbsp;arguments&nbsp;for&nbsp;evaluation.</span></dd></dl>
+ <dl><dt><a name="-per_class_metrics"><strong>per_class_metrics</strong></a>(names: dict, precision, recall, ap50) -&gt; list[dict]</dt><dd><span class="code">Combine&nbsp;per-class&nbsp;metric&nbsp;arrays&nbsp;into&nbsp;one&nbsp;row&nbsp;per&nbsp;class.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;names:&nbsp;Mapping&nbsp;of&nbsp;class&nbsp;index&nbsp;-&gt;&nbsp;class&nbsp;name&nbsp;(``model.names``).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;precision:&nbsp;Per-class&nbsp;precision&nbsp;values,&nbsp;indexed&nbsp;by&nbsp;class.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;recall:&nbsp;Per-class&nbsp;recall&nbsp;values,&nbsp;indexed&nbsp;by&nbsp;class.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ap50:&nbsp;Per-class&nbsp;AP@0.5&nbsp;values,&nbsp;indexed&nbsp;by&nbsp;class.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;list&nbsp;of&nbsp;dicts&nbsp;with&nbsp;keys&nbsp;``name``,&nbsp;``precision``,&nbsp;``recall``,&nbsp;``f1``<br>
+&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;``ap50``,&nbsp;in&nbsp;class-index&nbsp;order.</span></dd></dl>
+</td></tr></table>
+</body></html>

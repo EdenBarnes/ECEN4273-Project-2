@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module detect_video</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title">detect_video</strong></td>
+<td class="extra"><a href=".">index</a><br>detect_video.py</td></tr></table>
+    <p><span class="code">Detect&nbsp;Daleks,&nbsp;lightsabers,&nbsp;cats,&nbsp;dogs&nbsp;and&nbsp;people&nbsp;in&nbsp;video.<br>
+&nbsp;<br>
+Two&nbsp;modes:<br>
+&nbsp;<br>
+*&nbsp;File&nbsp;mode&nbsp;(required):&nbsp;read&nbsp;an&nbsp;.mp4&nbsp;and&nbsp;write&nbsp;an&nbsp;annotated&nbsp;.mp4.<br>
+*&nbsp;Live&nbsp;mode&nbsp;(real-time&nbsp;A&nbsp;option):&nbsp;read&nbsp;a&nbsp;camera&nbsp;stream&nbsp;and&nbsp;show&nbsp;the<br>
+&nbsp;&nbsp;annotated&nbsp;frames&nbsp;on&nbsp;screen&nbsp;in&nbsp;real&nbsp;time.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="argparse.html">argparse</a><br>
+</td><td class="multicolumn"><a href="cv2.html">cv2</a><br>
+</td><td class="multicolumn"><a href="time.html">time</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-draw_fps"><strong>draw_fps</strong></a>(frame, fps: float) -&gt; None</dt><dd><span class="code">Draw&nbsp;the&nbsp;FPS&nbsp;counter&nbsp;in&nbsp;the&nbsp;top-left&nbsp;corner&nbsp;of&nbsp;a&nbsp;frame&nbsp;(in&nbsp;place).<br>
+&nbsp;<br>
+The&nbsp;text&nbsp;has&nbsp;a&nbsp;black&nbsp;outline&nbsp;so&nbsp;it&nbsp;stays&nbsp;readable&nbsp;on&nbsp;any&nbsp;background.</span></dd></dl>
+ <dl><dt><a name="-parse_args"><strong>parse_args</strong></a>(argv: list[str] | None = None) -&gt; argparse.Namespace</dt><dd><span class="code">Parse&nbsp;command-line&nbsp;arguments&nbsp;for&nbsp;video&nbsp;detection.</span></dd></dl>
+ <dl><dt><a name="-process_video"><strong>process_video</strong></a>(
+    weights_path: str,
+    source: str | int,
+    output_path: str | None,
+    conf: float = 0.25,
+    live_stream: bool = False,
+    model=None
+) -&gt; int</dt><dd><span class="code">Run&nbsp;object&nbsp;detection&nbsp;on&nbsp;an&nbsp;.mp4&nbsp;file&nbsp;or&nbsp;a&nbsp;live&nbsp;camera&nbsp;stream.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;weights_path:&nbsp;Trained&nbsp;weights&nbsp;file&nbsp;(.pt).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;source:&nbsp;Path&nbsp;to&nbsp;an&nbsp;.mp4&nbsp;file,&nbsp;or&nbsp;a&nbsp;camera&nbsp;index&nbsp;(e.g.&nbsp;0)&nbsp;for&nbsp;live&nbsp;mode.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;output_path:&nbsp;Where&nbsp;to&nbsp;write&nbsp;the&nbsp;annotated&nbsp;.mp4&nbsp;(file&nbsp;mode&nbsp;only).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;conf:&nbsp;Minimum&nbsp;confidence&nbsp;for&nbsp;a&nbsp;detection&nbsp;to&nbsp;be&nbsp;drawn.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;live_stream:&nbsp;True&nbsp;to&nbsp;display&nbsp;frames&nbsp;on&nbsp;screen&nbsp;instead&nbsp;of&nbsp;writing&nbsp;a&nbsp;file.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;model:&nbsp;Optional&nbsp;already-loaded&nbsp;model&nbsp;object&nbsp;with&nbsp;a&nbsp;``predict``&nbsp;method<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(used&nbsp;by&nbsp;tests);&nbsp;if&nbsp;None,&nbsp;the&nbsp;model&nbsp;is&nbsp;loaded&nbsp;from&nbsp;``weights_path``.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;number&nbsp;of&nbsp;frames&nbsp;processed.</span></dd></dl>
+ <dl><dt><a name="-smooth_fps"><strong>smooth_fps</strong></a>(previous: float | None, frame_seconds: float, weight: float = 0.1) -&gt; float</dt><dd><span class="code">Update&nbsp;an&nbsp;exponentially&nbsp;smoothed&nbsp;frames-per-second&nbsp;estimate.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;previous:&nbsp;The&nbsp;previous&nbsp;smoothed&nbsp;FPS,&nbsp;or&nbsp;None&nbsp;for&nbsp;the&nbsp;first&nbsp;frame.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;frame_seconds:&nbsp;Time&nbsp;spent&nbsp;processing&nbsp;the&nbsp;current&nbsp;frame,&nbsp;in&nbsp;seconds.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;weight:&nbsp;How&nbsp;much&nbsp;the&nbsp;current&nbsp;frame&nbsp;contributes&nbsp;(0-1).<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;new&nbsp;smoothed&nbsp;FPS&nbsp;value.</span></dd></dl>
+</td></tr></table>
+</body></html>

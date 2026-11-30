@@ -3,7 +3,7 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 15, unit: 'MINUTES')
+        timeout(time: 30, unit: 'MINUTES')
         disableConcurrentBuilds(abortPrevious: true)
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
@@ -17,27 +17,45 @@ pipeline {
         stage('Setup') {
             steps {
                 sh '''
-                    python -m venv "$VENV"
+                    python3 -m venv "$VENV"
                     . "$VENV/bin/activate"
+                    # CPU-only PyTorch keeps the CI install small; no GPU is needed for tests
+                    pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
                     pip install -r requirements-dev.txt
-                    pip install -e .
                 '''
             }
         }
-        stage('Build') {
+        stage('Unit tests') {
             steps {
-                echo 'Building..'
+                sh '''
+                    . "$VENV/bin/activate"
+                    mkdir -p reports
+                    python -m pytest -m "not integration" --junitxml=reports/unit.xml
+                '''
             }
         }
-        stage('Test') {
+        stage('Integration tests') {
             steps {
-                echo 'Testing..'
+                sh '''
+                    . "$VENV/bin/activate"
+                    python -m pytest -m integration -rs --junitxml=reports/integration.xml
+                '''
             }
         }
-        stage('Deploy') {
+        stage('Documentation') {
             steps {
-                echo 'Deploying..'
+                sh '''
+                    . "$VENV/bin/activate"
+                    python generate_docs.py --out docs/api
+                '''
+                archiveArtifacts artifacts: 'docs/api/*.html', fingerprint: true
             }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'reports/*.xml'
         }
     }
 }
