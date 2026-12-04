@@ -1,0 +1,11 @@
+dataset/
+runs/
+.venv/
+__pycache__/
+*.pt
+!weights/*.pt
+dataset_v2/
+coco_cache/
+*.mp4
+reports/
+.pytest_cache/
